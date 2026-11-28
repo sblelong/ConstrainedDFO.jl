@@ -75,10 +75,6 @@ function linear_equality_problems()
         "LINSPANH",
         "RES",
         "SPANHYD",
-
-        # Both solvers can't improve the first guess.
-        "DALLASS",
-        "LSNNODOC",
     ]
     return filter!(name -> name ∉ to_exclude, problems_names)
 end

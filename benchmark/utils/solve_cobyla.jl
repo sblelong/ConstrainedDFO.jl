@@ -17,7 +17,7 @@ function solve_cobyla(nlp::AbstractNLPModel, x0::Vector{Float64}; max_evals::Int
     lcon, ucon = nlp.meta.lcon, nlp.meta.ucon
     idcs_l = [nlp.meta.jlow ; nlp.meta.jrng] # Indices of constraints of the form c≤g(x)
     idcs_u = [nlp.meta.jupp ; nlp.meta.jrng] # Indices of constraints of the form g(x)≤c
-    eq_idcs = nlp.meta.jfix
+    eq_idcs = independent_equalities(nlp)
     eqs_satisfied(x) = !unrelaxable || all(abs.(cons(nlp, expand_point(R, x))[eq_idcs] .- ucon[eq_idcs]) .≤ tol_eqs)
 
     # Objective function

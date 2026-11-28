@@ -54,7 +54,7 @@ for problem_name in problems_names
         redirect_to_files(joinpath(logs_path, "$(problem_name).log")) do
             try
                 # Equality constraints as A x = b, in terms of the free variables like the blackbox
-                eq_idcs = nlp.meta.jfix
+                eq_idcs = independent_equalities(nlp)
                 A_full, c0 = get_linear_part(nlp, eq_idcs)
                 A, b = reduce_linear(FixedVarsReduction(nlp), A_full, nlp.meta.ucon[eq_idcs] .- c0)
 

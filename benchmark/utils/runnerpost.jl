@@ -2,6 +2,8 @@ using CUTEst, NLPModels
 using Printf
 using ConstrainedDFO
 
+include(joinpath(@__DIR__, "nlp_models_utils.jl")) # independent_equalities
+
 """
 Note to myself: do we actually need to split equality and inequality constraints when reading logs from MADS or DFRO?
 Just look at how RunnerPost works. If we can just say that the P first entries of each line are the equality constraints,
@@ -22,7 +24,7 @@ function problem_selection_from_nlp!(problems_names::Vector{String}; output_dire
         for problem_name in problems_names
             nlp = CUTEstModel(problem_name)
             N = nlp.meta.nvar - length(nlp.meta.ifix)
-            P = length(nlp.meta.jfix)
+            P = length(independent_equalities(nlp))
             M = nlp.meta.ncon + length(nlp.meta.jrng) + 2 # low/upp constraints count twice + objective + artificial constraint
             finalize(nlp)
             line = "$(problem_name) ($(problem_name)) [N $(N)] [M $(M)] [P $(P)]"
@@ -63,7 +65,7 @@ function logs_to_runnerpost!(
         # The problem's structure is needed to tell equalities, inequalities and bounds apart.
         nlp = (solver_type == :cobyla || drop_bounds || check_equalities || !with_equalities) ? CUTEstModel(problem_name) : nothing
         obj_values, cons_values, bounds_values, bbe_values = read_log(input_file, solver_type, nlp; unrelaxable = unrelaxable)
-        n_eqs = isnothing(nlp) ? 0 : length(nlp.meta.jfix)
+        n_eqs = isnothing(nlp) ? 0 : length(independent_equalities(nlp))
         isnothing(nlp) || finalize(nlp)
 
         if drop_bounds
