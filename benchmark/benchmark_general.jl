@@ -47,7 +47,7 @@ for problem_name in problems_names
             redirect_to_files(joinpath(logs_path, "$(problem_name).log")) do
                 try
                     Random.seed!(SEED)
-                    result_dfro = DFROSolver(BI; max_evals = 200 * (dimension + 1), invertibility_bound = NOverSqrtSpectral(), display_p0_if_feasible = true, tol_eqs = tol_eqs)
+                    result_dfro = DFROSolver(BI; max_evals = 200 * (dimension + 1), invertibility_bound = NOverSqrtSpectral(), display_p0_if_feasible = true, tol_eqs = something(tol_eqs, 1.0e-8))
                     true
                 catch e
                     println("DFRO was unable to solve this problem. See the exception: $(e)")
@@ -93,7 +93,7 @@ for problem_name in problems_names
         redirect_to_files(joinpath(logs_path, "$(problem_name).log")) do
             try
                 Random.seed!(SEED)
-                mads_pb_sol = solve_nomad(BI; x0 = x0f, max_evals = 200 * (dimension + 1), tol_eqs = tol_eqs)
+                mads_pb_sol = solve_nomad(BI; x0 = x0f, max_evals = 200 * (dimension + 1), tol_eqs = something(tol_eqs, 1.0e-8))
                 true
             catch e
                 println("MADS-PB was unable to solve this problem. See the exception: $(e)")
