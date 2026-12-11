@@ -41,6 +41,10 @@ function general_problems()
 
     to_exclude = [
         # Can't find a feasible first guess
+        "ALLINITA",
+        "ALLINITC",
+        "DECONVBNE",
+        "OPTCNTRL",
         "SSINE",
         "VANDANIUMS",
         "TRO6X2",
