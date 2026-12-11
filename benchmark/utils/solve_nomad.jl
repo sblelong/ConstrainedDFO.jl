@@ -40,7 +40,8 @@ function solve_nomad(BI::BlackboxInstance; x0::Vector{Float64} = ConstrainedDFO.
         return (true, true, [[f] ; c])
     end
 
-    options = NOMAD.NomadOptions(max_bb_eval = max_evals, display_degree = 0)
+    eval_queue_sort = dimension ≥ 50 ? "DIR_LAST_SUCCESS" : "QUADRATIC_MODEL"
+    options = NOMAD.NomadOptions(max_bb_eval = max_evals, display_degree = 0, eval_queue_sort = eval_queue_sort)
     pb = NomadProblem(dimension, 1 + n_constraints, output_types, blackbox; lower_bound = lbounds, upper_bound = ubounds, options = options)
     return solve(pb, x0)
 end
@@ -91,7 +92,8 @@ function solve_mads_pip(BI::BlackboxInstance; x0::Vector{Float64} = ConstrainedD
         return (true, true, [[f] ; h ; g])
     end
 
-    options = NOMAD.NomadOptions(max_bb_eval = max_evals, display_degree = 0, madspip_optimization = true)
+    eval_queue_sort = dimension ≥ 50 ? "DIR_LAST_SUCCESS" : "QUADRATIC_MODEL"
+    options = NOMAD.NomadOptions(max_bb_eval = max_evals, display_degree = 0, eval_queue_sort = eval_queue_sort, madspip_optimization = true)
     p = NomadProblem(dimension, 1 + n_eqs + n_ineqs, [["OBJ"] ; ["EQPB" for _ in 1:n_eqs] ; ["PB" for _ in 1:n_ineqs]], blackbox, lower_bound = lbounds, upper_bound = ubounds; options = options)
     return solve(p, x0)
 end
