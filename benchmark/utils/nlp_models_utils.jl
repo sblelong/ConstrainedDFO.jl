@@ -4,6 +4,7 @@ using ForwardDiff
 using JuMP
 using ManifoldsBase
 using Ipopt, SparseArrays
+using LinearAlgebra
 
 """Reduction of a problem to its free variables, the fixed variables being set to their bound value."""
 struct FixedVarsReduction
@@ -47,6 +48,36 @@ function reduce_linear(R::FixedVarsReduction, A::AbstractMatrix, b::AbstractVect
     A_free = A[:, R.free_indices]
     b_free = b .- A[:, R.fixed_indices] * R.fixed_values
     return (A_free, b_free)
+end
+
+"""Matrix A and constant term c0 such that the linear constraints of indices idcs read c(x)[idcs] = A x + c0."""
+function get_linear_part(nlp::AbstractNLPModel, idcs::Vector{Int})
+    # jac_lin and cons_lin have one row per linear constraint, in the order of nlp.meta.lin
+    rows = Int.(indexin(idcs, nlp.meta.lin))
+    A = Matrix{Float64}(jac_lin(nlp, nlp.meta.x0))[rows, :]
+    c0 = cons_lin(nlp, zeros(nlp.meta.nvar))[rows]
+    return (A, c0)
+end
+
+"""
+Indices of the equality constraints to give the solvers: all nonlinear ones, and a maximal linearly independent subset of the
+linear ones, in terms of the free variables. Redundant linear rows make the Jacobian rank-deficient, which breaks both the
+manifold dimension of DFRO and NOMAD.jl's linear converters. The dropped rows are combinations of the kept ones.
+"""
+function independent_equalities(nlp::AbstractNLPModel; rtol::Float64 = 1.0e-10)
+    eqs = nlp.meta.jfix
+    lin_eqs = intersect(eqs, nlp.meta.lin)
+    isempty(lin_eqs) && return eqs
+    A_full, c0 = get_linear_part(nlp, lin_eqs)
+    A, b = reduce_linear(FixedVarsReduction(nlp), A_full, nlp.meta.ucon[lin_eqs] .- c0)
+    F = qr(Matrix(A'), ColumnNorm()) # Pivoted QR of Aᵀ selects independent rows of A
+    d = abs.(diag(F.R))
+    r = count(d .> rtol * d[1])
+    keep = F.p[1:r]
+    # The dropped rows must be implied by the kept ones, i.e. the system must be consistent
+    xls = A[keep, :] \ b[keep]
+    norm(A * xls - b, Inf) ≤ 1.0e-8 * max(1.0, norm(b, Inf)) || error("The linear equality constraints are inconsistent.")
+    return sort([setdiff(eqs, lin_eqs) ; lin_eqs[keep]])
 end
 
 """Defining function carrying the NLPModel needed to differentiate it."""
@@ -131,7 +162,7 @@ function nlp_to_bb(nlp::AbstractNLPModel; tol_eqs::Union{Float64, Nothing} = not
     f_raw(x) = obj(nlp, x)
 
     # Equalities
-    idcs_eqs = nlp.meta.jfix
+    idcs_eqs = independent_equalities(nlp)
     n_eqs = length(idcs_eqs)
 
     # Inequalities

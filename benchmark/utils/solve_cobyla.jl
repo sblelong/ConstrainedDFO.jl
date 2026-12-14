@@ -1,15 +1,6 @@
 using NLPModels
 using PRIMA
 
-"""Matrix A and constant term c0 such that the linear constraints of indices idcs read c(x)[idcs] = A x + c0."""
-function get_linear_part(nlp::AbstractNLPModel, idcs::Vector{Int})
-    # jac_lin and cons_lin have one row per linear constraint, in the order of nlp.meta.lin
-    rows = Int.(indexin(idcs, nlp.meta.lin))
-    A = Matrix{Float64}(jac_lin(nlp, nlp.meta.x0))[rows, :]
-    c0 = cons_lin(nlp, zeros(nlp.meta.nvar))[rows]
-    return (A, c0)
-end
-
 """
 Solve an NLPModel with PRIMA's COBYLA.
 If `tol_eqs` is given, the equality constraints are unrelaxable: when any of them is violated by more than `tol_eqs`,
@@ -26,7 +17,7 @@ function solve_cobyla(nlp::AbstractNLPModel, x0::Vector{Float64}; max_evals::Int
     lcon, ucon = nlp.meta.lcon, nlp.meta.ucon
     idcs_l = [nlp.meta.jlow ; nlp.meta.jrng] # Indices of constraints of the form c≤g(x)
     idcs_u = [nlp.meta.jupp ; nlp.meta.jrng] # Indices of constraints of the form g(x)≤c
-    eq_idcs = nlp.meta.jfix
+    eq_idcs = independent_equalities(nlp)
     eqs_satisfied(x) = !unrelaxable || all(abs.(cons(nlp, expand_point(R, x))[eq_idcs] .- ucon[eq_idcs]) .≤ tol_eqs)
 
     # Objective function
